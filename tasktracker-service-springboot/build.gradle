@@ -1,7 +1,8 @@
 plugins {
-	id 'java'
-	id 'org.springframework.boot' version '3.5.6'
-	id 'io.spring.dependency-management' version '1.1.7'
+    id 'java'
+    id 'org.springframework.boot' version '3.5.6'
+    id 'io.spring.dependency-management' version '1.1.7'
+    id 'maven-publish' // only needed if you want to publish
 }
 
 group = 'com.example'
@@ -9,21 +10,60 @@ version = '0.0.1-SNAPSHOT'
 description = 'Task Tracker project for Spring Boot'
 
 java {
-	toolchain {
-		languageVersion = JavaLanguageVersion.of(17)
-	}
+    toolchain {
+        // You said you have Java 18 installed
+        languageVersion = JavaLanguageVersion.of(18)
+    }
 }
 
 repositories {
-	mavenCentral()
+    mavenCentral()
+
+    // GitHub Packages repository for Task Tracker JAR
+    maven {
+        url = uri("https://maven.pkg.github.com/Jyothishc24/task-core-artifacts")
+        credentials {
+            username = project.findProperty("gpr.user") ?: System.getenv("GPR_USER")
+            password = project.findProperty("gpr.token") ?: System.getenv("GPR_TOKEN")
+        }
+    }
 }
 
 dependencies {
-	implementation 'org.springframework.boot:spring-boot-starter-web'
-	testImplementation 'org.springframework.boot:spring-boot-starter-test'
-	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	
+	implementation 'org.springframework.boot:spring-boot-starter-security'
+
+    implementation 'io.jsonwebtoken:jjwt-api:0.11.5'
+    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.11.5'
+    runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.11.5' // for JSON parsing
+
+
+	implementation 'org.springframework.boot:spring-boot-starter-mail'
+	
+    // Spring Boot starters
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-cache'
+    implementation 'com.github.ben-manes.caffeine:caffeine:3.1.8'
+
+    // Database drivers
+    testImplementation 'com.h2database:h2' // H2 for tests
+    runtimeOnly 'org.postgresql:postgresql:42.6.0' // PostgreSQL for later
+
+    // Your Task Tracker JAR from GitHub Packages
+    implementation 'com.example:task-core:1.0.0'
+
+    // Testing
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 tasks.named('test') {
-	useJUnitPlatform()
+    useJUnitPlatform()
 }
+
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs.add("-parameters")
+}
+
+
