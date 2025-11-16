@@ -6,11 +6,14 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.RequestBody;
 
+import com.example.tasktracker_service.Entity.Roles;
 import com.example.tasktracker_service.Entity.User;
 import com.example.tasktracker_service.Jwt.JwtUtil;
+import com.example.tasktracker_service.Repo.RolesRepo;
 import com.example.tasktracker_service.Repo.UserRepo;
 
 import org.springframework.cache.Cache;
@@ -23,15 +26,30 @@ public class UserServiceImpl {
 	private final UserRepo userRepository;
 	private final NotificationService notificationService;
 	private final CacheManager cacheManager;
+	private final RolesRepo rolesRepo;
+	
 
 	
-	public UserServiceImpl(UserRepo userRepo,NotificationService notificationService,CacheManager cacheManager) {
+	public UserServiceImpl(UserRepo userRepo,NotificationService notificationService,CacheManager cacheManager,RolesRepo rolesRepo) {
 		this.userRepository=userRepo;
 		this.notificationService=notificationService;
 		this.cacheManager=cacheManager;
+		this.rolesRepo=rolesRepo;
 	}
 	
 	public String registerUser(User user) {
+		Roles userRole=rolesRepo.findByName("USER");
+		if (userRole == null)
+            throw new RuntimeException("Default role USER not found in DB");
+		user.setRoles(List.of(userRole));
+		User existingEmailUser=userRepository.findByemail(user.getEmail());
+		if (user.getEmail()!=null && existingEmailUser!=null && user.getEmail().equals(existingEmailUser.getEmail())) {
+			return "Email already exists";	
+		}
+		User existingPhoneNumberUser=userRepository.findByphonenumber(user.getPhonenumber());
+		if (user.getPhonenumber()!=null && existingPhoneNumberUser!=null && user.getPhonenumber().equals(existingPhoneNumberUser.getPhonenumber())) {
+			return "phone number already exists";	
+		}
 		boolean hasContact=(user.getEmail()!=null || user.getPhonenumber()!=null);
 		
 		if(hasContact) {
@@ -125,8 +143,19 @@ public class UserServiceImpl {
             return "Account not verified. Please verify your email or phone.";
         }
 		
-		String token = JwtUtil.generateToken(user.getUsername());
+		String token = JwtUtil.generateToken(user.getUserId(),user.getRoles());
 		return "Bearer " + token;
+	}
+	
+	public User getAuthenticatedUser() {
+		int userId= (int) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+		return userRepository.findById(userId).orElseThrow(()-> new RuntimeException("User not found"));
+	}
+	
+	public String deleteUser() {
+		User user = getAuthenticatedUser();
+		userRepository.delete(user);
+		return "Deleted";
 	}
 	
 	public static class TempUser{

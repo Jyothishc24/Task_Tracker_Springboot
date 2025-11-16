@@ -1,7 +1,9 @@
 package com.example.tasktracker_service.serviceblock;
 
 import java.util.List;
+import java.util.Optional;
 
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,46 +28,79 @@ public class TaskServiceImpl {
 	}
 	
 	public TaskEntity addTask(TaskEntity task) throws DuplicateTaskExceptions,UserNotFoundException{
-		TaskEntity taskEntity =taskrepository.findByTitle(task.getTitle());
+		int userId= (int) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+		User existingUser=userRepository.findById(userId).orElseThrow(()-> new UserNotFoundException("User doesn't Exist") );
+
+		TaskEntity taskEntity =taskrepository.findByTitleAndUserUserId(task.getTitle(),userId);
 		boolean existes=false;
 		if (taskEntity != null) {
 			existes=taskEntity.getTitle().equalsIgnoreCase(task.getTitle());
 		}
 		if(existes) {
-			throw new DuplicateTaskExceptions("Task id : "+task.getId() +" already exists");
+			throw new DuplicateTaskExceptions("Task id : "+task.getId() +" already exists with that title");
 		}
-		int userId=task.getUser().getUser_id();
-		User existingUser=userRepository.findById(userId).orElseThrow(()-> new UserNotFoundException("User doesn't Exist") );
 		task.setUser(existingUser);
 		System.out.println("Added");
 		return taskrepository.save(task);
 	}
 	
 	public List<TaskEntity> getAllTasks(){
-		return taskrepository.findAll();
+		int userId= (int) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+		return taskrepository.findAllByUserUserId(userId);
 	}
 	
 	public void getPendingTasks() {
-		taskrepository.findAll().stream().filter(t -> !t.isCompleted()).forEach(System.out::println);
+		int userId= (int) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+		taskrepository.findAllByUserUserId(userId).stream().filter(t -> !t.isCompleted()).forEach(System.out::println);
 	}
 	
-	public TaskEntity getTaskById(int id) throws TaskNotFoundException{
-		return taskrepository.findById(id).orElseThrow(()-> new TaskNotFoundException("Didn't found given id: "+id));
+	public TaskEntity getTaskById(int taskId) throws TaskNotFoundException{
+		int userId= (int) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+		TaskEntity task=taskrepository.findByIdAndUserUserId(taskId,userId);
+		if(task!=null)
+			return task;
+		else
+			throw new TaskNotFoundException("Task Not found with id: "+taskId);
 	}
 	
-	public void updateTask(int id,String title,String description,Boolean completed) throws AppExceptions{
-		TaskEntity oldTask=getTaskById(id);
-		TaskEntity t=getTaskById(id);
-		if (title != null)t.setTitle(title);
-		if (description != null) t.setDescription(description);
-		if (completed != null) t.setCompleted(completed);
-		taskrepository.delete(oldTask);
-		addTask(t);
-		System.out.println("Updated");	
+	public TaskEntity updateTask(int taskId,TaskEntity task) throws AppExceptions{
+		int userId= (int) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+		TaskEntity oldTask=taskrepository.findByIdAndUserUserId(taskId,userId);
+		if(oldTask==null) {
+			throw new TaskNotFoundException("Task Not found with id: "+taskId);
+		}
+		if (task.getTitle() != null) {
+	        if (!task.getTitle().equals(oldTask.getTitle())) {
+
+	            TaskEntity existingTask = taskrepository.findByTitleAndUserUserId(task.getTitle(), userId);
+
+	            // FIX: ignore the same task during duplicate check
+	            if (existingTask != null && existingTask.getId() != oldTask.getId()) {
+	                throw new AppExceptions("Task with title '" + task.getTitle() + "' already exists");
+	            }
+
+	            oldTask.setTitle(task.getTitle());
+	        }
+	    }
+
+		if (task.getDescription() != null) oldTask.setDescription(task.getDescription());
+		if (task.isCompleted() != null) oldTask.setCompleted(task.isCompleted());
+		if (task.getEndTime() != null) {
+			if(task.getEndDate()!=null) {
+				oldTask.setEndTime(task.getEndTime());
+				oldTask.setEndDate(task.getEndDate());
+			}
+			else {
+				throw new AppExceptions("End Date is required when End Time is provided");
+			}
+		}
+		if (task.getEndDate()!=null) oldTask.setEndDate(task.getEndDate());
+		return taskrepository.save(oldTask);
 	}
 	
 	public List<TaskEntity> getAllCompletedTasks(){
-		return taskrepository.findAll().stream().filter(t -> !t.isCompleted()).toList();
+		int userId= (int) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+		return taskrepository.findAllByUserUserId(userId).stream().filter(t -> !t.isCompleted()).toList();
 	}
 
 
