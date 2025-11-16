@@ -50,13 +50,10 @@ public class TaskController {
 		taskServices.getPendingTasks();
 	}
 	
-	@PutMapping("/{id}/{title}/{description}/{completed}")
-	public String updateTask(@PathVariable("task_id") int task_id,
-            @PathVariable("title") String title,
-            @PathVariable("description") String description,
-            @PathVariable("completed") Boolean completed) throws AppExceptions {
-		taskServices.updateTask(task_id, title, description, completed);
-		return "Updated";
+	@PutMapping("/{task_id}")
+	public TaskEntity updateTask(@PathVariable("task_id") int task_id,
+            @RequestBody TaskEntity task) throws AppExceptions {
+		return taskServices.updateTask(task_id, task);
 	}
 	
 	@DeleteMapping("/{task_id}")

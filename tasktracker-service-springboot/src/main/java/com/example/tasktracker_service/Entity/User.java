@@ -9,9 +9,14 @@ import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinColumns;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
@@ -21,7 +26,8 @@ import jakarta.persistence.Transient;
 public class User {
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
-	private int user_id;
+	@Column(name="user_id")
+	private int userId;
 	@Column(nullable = false)
 	private String name;
 	@Column(unique = true,length = 10)
@@ -38,9 +44,14 @@ public class User {
 	private boolean phoneNumberVerified=false;
 	@Column
 	private boolean emailVerified=false;
-	@OneToMany(mappedBy = "user",cascade = CascadeType.ALL)
+	@OneToMany(mappedBy = "user",cascade = CascadeType.REMOVE)
 	@JsonManagedReference
 	private List<TaskEntity> tasks;
+	@ManyToMany(fetch = FetchType.EAGER)
+	@JoinTable(name = "user_roles",
+	joinColumns=@JoinColumn(name="user_id"),
+	inverseJoinColumns = @JoinColumn(name="role_id"))
+	private List<Roles> roles;
 	
 	public User() {}
 	
@@ -67,14 +78,6 @@ public class User {
 	}
 	public void setTasks(List<TaskEntity> tasks) {
 		this.tasks = tasks;
-	}
-	
-	public int getUser_id() {
-		return user_id;
-	}
-
-	public void setUser_id(int user_id) {
-		this.user_id = user_id;
 	}
 
 	public String getPhonenumber() {
@@ -117,15 +120,31 @@ public class User {
 		this.emailVerified = emailVerified;
 	}
 
-	@Override
-	public String toString() {
-		return "User [user_id=" + user_id + ", name=" + name + ", phonenumber=" + phonenumber + ", email=" + email
-				+ ", username=" + username + ", password=" + password + ", verificationcode=" + verificationcode
-				+ ", phoneNumberVerified=" + phoneNumberVerified + ", emailVerified=" + emailVerified + ", tasks="
-				+ tasks + "]";
+
+	public int getUserId() {
+		return userId;
 	}
 
-	
+	public void setUserId(int userId) {
+		this.userId = userId;
+	}
+
+	public List<Roles> getRoles() {
+		return roles;
+	}
+
+	public void setRoles(List<Roles> roles) {
+		this.roles = roles;
+	}
+
+	@Override
+	public String toString() {
+		return "User [userId=" + userId + ", name=" + name + ", phonenumber=" + phonenumber + ", email=" + email
+				+ ", username=" + username + ", password=" + password + ", verificationcode=" + verificationcode
+				+ ", phoneNumberVerified=" + phoneNumberVerified + ", emailVerified=" + emailVerified + ", tasks="
+				+ tasks + ", roles=" + roles + "]";
+	}
+
 	
 
 }

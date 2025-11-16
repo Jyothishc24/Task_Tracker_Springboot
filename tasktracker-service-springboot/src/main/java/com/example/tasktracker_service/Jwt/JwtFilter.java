@@ -1,12 +1,14 @@
 package com.example.tasktracker_service.Jwt;
 
 import java.io.IOException;
+import java.util.List;
+import java.util.stream.Collectors;
 
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
-import io.jsonwebtoken.lang.Collections;
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -38,9 +40,12 @@ public class JwtFilter implements Filter {
 			String token = authHeader.substring(7);
 			
 			if(JwtUtil.validateToken(token)) {
-				String userName=JwtUtil.extractUserName(token);
+				int userId=JwtUtil.extractUserId(token);
+				List<String> roles=JwtUtil.extractRoles(token);
 				UsernamePasswordAuthenticationToken authentication = 
-						new UsernamePasswordAuthenticationToken(userName, null,java.util.Collections.emptyList());
+						new UsernamePasswordAuthenticationToken(userId, 
+								null,
+								roles.stream().map(SimpleGrantedAuthority::new).collect(Collectors.toList()));
 				SecurityContextHolder.getContext().setAuthentication(authentication);
 			}
 		}
