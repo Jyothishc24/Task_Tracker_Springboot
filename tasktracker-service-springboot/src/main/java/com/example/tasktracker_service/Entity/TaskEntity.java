@@ -42,7 +42,7 @@ public class TaskEntity { // notice we rename it to avoid conflict with JAR Task
     @JsonFormat(pattern = "HH:mm")
     private LocalTime endTime;
     
-    @JsonFormat(pattern = "dd-MM-yyyy")
+    @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDate endDate;
     
     
