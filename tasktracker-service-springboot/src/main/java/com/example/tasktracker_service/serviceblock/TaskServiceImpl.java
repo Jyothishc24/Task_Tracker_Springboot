@@ -1,11 +1,16 @@
 package com.example.tasktracker_service.serviceblock;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestTemplate;
 
 import com.example.AppExceptions;
 import com.example.tasktracker_service.Entity.TaskEntity;
@@ -108,6 +113,34 @@ public class TaskServiceImpl {
 		TaskEntity t=getTaskById(id);
 		taskrepository.delete(t);
 		System.out.println("Removed");
+	}
+	
+	public List<String> prioritozeTasks(){
+		int userId = (int) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+		List<TaskEntity> tasks=taskrepository.findAllByUserUserId(userId);
+		Map<String, Object> requestBody = new HashMap<>();
+		
+		List<Map<String, Object>> taskList = new ArrayList<>();
+		for(TaskEntity t : tasks) {
+			Map<String, Object> map= new HashMap<>();
+			map.put("id", t.getId());
+			map.put("title", t.getTitle());
+			map.put("description", t.getDescription());
+			map.put("endDate", t.getEndDate()!=null ? t.getEndDate().toString() : null);
+	        map.put("endTime", t.getEndTime()!=null ? t.getEndTime().toString() : null);
+	        map.put("completed", t.isCompleted());
+	        
+	        taskList.add(map);
+		}
+		
+		requestBody.put("tasks", taskList);
+		RestTemplate rest = new RestTemplate();
+		
+		String url="http://localhost:8000/score-tasks";
+		
+		Map<String, Object> responseBody = rest.postForObject(url, requestBody, Map.class);
+		List<String> orderdedTasks = (List<String>) responseBody.get("orderedTasks");
+		return orderdedTasks;
 	}
 
 }

@@ -62,6 +62,11 @@ public class TaskController {
 		return "Removed";
 	}
 	
+	@GetMapping("/prioritized")
+	public List<String> getPrioritozedTasksList(){
+		return taskServices.prioritozeTasks();
+	}
+	
 	
 
 }
