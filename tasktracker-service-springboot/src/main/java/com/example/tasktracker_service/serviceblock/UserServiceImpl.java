@@ -140,11 +140,12 @@ public class UserServiceImpl {
 		}
 		
 		if (!user.isEmailVerified() && !user.isPhoneNumberVerified()) {
-            return "Account not verified. Please verify your email or phone.";
-        }
+			String token = JwtUtil.generateToken(user.getUserId(),user.getRoles());
+			return "Bearer is - '" + token + "' [Account not verified. Please verify your email or phone]";
+		}
 		
 		String token = JwtUtil.generateToken(user.getUserId(),user.getRoles());
-		return "Bearer " + token;
+		return "Bearer is - " + token;
 	}
 	
 	public User getAuthenticatedUser() {

@@ -1,0 +1,23 @@
+name: Deploy Task Tracker Locally
+on:
+  push:
+    branches: ['main']
+jobs:
+  build-and-run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+      - name: Create .env file
+        run: |
+          echo "SPRING_DATASOURCE_USERNAME=${{secrets.SPRING_DATASOURCE_USERNAME}}" >> .env
+          echo "SPRING_DATASOURCE_PASSWORD=${{secrets.SPRING_DATASOURCE_PASSWORD}}" >> .env
+          echo "SPRING_MAIL_PASSWORD=${{secrets.SPRING_MAIL_PASSWORD}}" >> .env
+          echo "SPRING_MAIL_USERNAME=${{secrets.SPRING_MAIL_USERNAME}}" >> .env
+          echo "GPR_USER=${{secrets.GPR_USER}}" >> .env
+          echo "GPR_TOKEN=${{secrets.GPR_TOKEN}}" >> .env
+          echo "SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/tasktrackerdb" >> .env
+      - name: Stop Existing Containers If Any
+        run: docker compose down || true
+      - name: Run Docker Compose
+        run: docker compose up -d --build
